@@ -21,3 +21,8 @@
 .idea/
 *.tmproj
 .vscode/
+# pgEdge: kustomize CRDs (the chart installs CRDs from templates/) and upstream chainsaw
+# tests. Kept in the repo but left out of the package: Helm stores the whole chart in the
+# release Secret, and with these included it exceeds the 1 MiB Secret limit.
+crd/
+test/
