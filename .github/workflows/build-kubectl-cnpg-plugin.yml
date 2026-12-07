@@ -14,6 +14,10 @@ on:
       release_version:
         description: 'Release version for this build (e.g., v1.27.1)'
         required: true
+      operator_image_tag:
+        description: 'Operator image tag the plugin defaults to: operator version plus pgEdge build number (e.g. 1.30.2-1). Empty = release_version without the v (builds before 1.30.2)'
+        required: false
+        default: ''
       is_release:
         description: 'Is this a release build? (creates PR to krew-index)'
         required: true
@@ -54,17 +58,43 @@ jobs:
           fi
           echo "release_version '$INPUT_RELEASE_VERSION' is valid"
 
-      - name: Patch source to use pgEdge images
+      # From 1.30.2 operator images carry a pgEdge build number (1.30.2-1, 1.30.2-2, ...), so the
+      # plugin's default image tag can differ from release_version. The tag must belong to the same
+      # operator version, and the image must exist so the plugin never points at a missing image.
+      - name: Resolve operator image tag
         env:
           INPUT_RELEASE_VERSION: ${{ github.event.inputs.release_version }}
+          INPUT_OPERATOR_IMAGE_TAG: ${{ github.event.inputs.operator_image_tag }}
+          INPUT_IS_RELEASE: ${{ github.event.inputs.is_release }}
+        run: |
+          RELEASE="${INPUT_RELEASE_VERSION#v}"
+          TAG="${INPUT_OPERATOR_IMAGE_TAG:-$RELEASE}"
+          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$ ]]; then
+            echo "::error::Invalid operator_image_tag '$TAG' — expected e.g. 1.30.2-1"
+            exit 1
+          fi
+          if [[ "${TAG%-*}" != "${RELEASE%%-*}" ]]; then
+            echo "::error::operator_image_tag '$TAG' does not match release_version '$INPUT_RELEASE_VERSION'"
+            exit 1
+          fi
+          IMAGE="ghcr.io/pgedge/cloudnative-pg:${TAG}"
+          if ! docker buildx imagetools inspect "$IMAGE" > /dev/null 2>&1; then
+            if [[ "$INPUT_IS_RELEASE" == "true" ]]; then
+              echo "::error::$IMAGE does not exist; build it first or set operator_image_tag"
+              exit 1
+            fi
+            echo "::warning::$IMAGE does not exist yet (test build, continuing)"
+          fi
+          echo "OPERATOR_IMAGE_TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "Plugin default operator image: ${IMAGE}"
+
+      - name: Patch source to use pgEdge images
         run: |
           cd source
 
           echo "=== Patching CloudNativePG source for pgEdge ==="
 
-          VERSION="$INPUT_RELEASE_VERSION"
-          VERSION="${VERSION#v}"         # Remove v from version string
-          PGEDGE_IMAGE="ghcr.io/pgedge/cloudnative-pg:${VERSION}"
+          PGEDGE_IMAGE="ghcr.io/pgedge/cloudnative-pg:${OPERATOR_IMAGE_TAG}"
           ORIGINAL_IMAGE_PATTERN="ghcr.io/cloudnative-pg/cloudnative-pg"
 
           echo "Target image: ${PGEDGE_IMAGE}"
@@ -249,7 +279,7 @@ jobs:
 
           1. Default Operator Image Reference Changes
              - Original: ghcr.io/cloudnative-pg/cloudnative-pg
-             - Modified: ghcr.io/pgedge/cloudnative-pg:${VERSION#v}
+             - Modified: ghcr.io/pgedge/cloudnative-pg:${OPERATOR_IMAGE_TAG}
 
              All default operator image references in the source code have been updated
              to use pgEdge-built and distributed container images. This ensures that
@@ -407,7 +437,7 @@ jobs:
 
             1. **Default Operator Image References Changed**
                - Original: `ghcr.io/cloudnative-pg/cloudnative-pg`
-               - Modified: `ghcr.io/pgedge/cloudnative-pg:${{ github.event.inputs.release_version }}`
+               - Modified: `ghcr.io/pgedge/cloudnative-pg:${{ env.OPERATOR_IMAGE_TAG }}`
 
             2. **Version Metadata Injected**
                - Build version, commit SHA, and build date embedded via linker flags
@@ -784,6 +814,7 @@ jobs:
           echo "| Source Repository | ${INPUT_SOURCE_REPO} |" >> $GITHUB_STEP_SUMMARY
           echo "| Source Ref | ${INPUT_REF} |" >> $GITHUB_STEP_SUMMARY
           echo "| Version | ${INPUT_RELEASE_VERSION} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Operator Image | ghcr.io/pgedge/cloudnative-pg:${OPERATOR_IMAGE_TAG} |" >> $GITHUB_STEP_SUMMARY
           echo "| Build Type | ${BUILD_TYPE} |" >> $GITHUB_STEP_SUMMARY
           echo "| Commit SHA | ${SOURCE_COMMIT_SHA} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
