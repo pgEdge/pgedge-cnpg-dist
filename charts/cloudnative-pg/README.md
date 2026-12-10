@@ -26,8 +26,9 @@ This repository provides CloudNativePG Helm charts with each version stored in i
 | 1.30.0          | 0.29.0           |
 | 1.30.1          | 0.29.1           |
 | 1.30.2          | 0.29.2           |
+| 1.31.0          | 0.30.0           |
 
-Operator 1.29.2 and 1.29.3 have no upstream chart; install them from the static manifests in `manifests/cloudnative-pg/`.
+Operator 1.29.2, 1.29.3 and 1.30.3 have no upstream chart; install them from the static manifests in `manifests/cloudnative-pg/`.
 
 ## Understanding the Pattern
 
@@ -66,7 +67,8 @@ cloudnative-pg/
 ├── v0.28.3/    # Chart for operator 1.29.1
 ├── v0.29.0/    # Chart for operator 1.30.0
 ├── v0.29.1/    # Chart for operator 1.30.1
-└── v0.29.2/    # Chart for operator 1.30.2
+├── v0.29.2/    # Chart for operator 1.30.2
+└── v0.30.0/    # Chart for operator 1.31.0
 ```
 
 ### Installing from Local Path
@@ -82,7 +84,7 @@ cloudnative-pg/
 helm install cloudnative-pg \
   --namespace cnpg-system \
   --create-namespace \
-  ./v0.29.2
+  ./v0.30.0
 ```
 
 ### Upgrading
@@ -91,7 +93,7 @@ helm install cloudnative-pg \
 # Upgrade to a specific chart version
 helm upgrade cloudnative-pg \
   --namespace cnpg-system \
-  ./v0.29.2
+  ./v0.30.0
 ```
 
 ## Why Different Versions?

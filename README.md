@@ -47,12 +47,12 @@ We redistribute CloudNativePG Helm charts with modifications to use pgEdge-built
 
 | Chart | Latest Version | Upstream Source |
 |-------|----------|-----------------|
-| `charts/cloudnative-pg/` | v0.29.2 | [cloudnative-pg/charts](https://github.com/cloudnative-pg/charts) |
+| `charts/cloudnative-pg/` | v0.30.0 | [cloudnative-pg/charts](https://github.com/cloudnative-pg/charts) |
 | `charts/plugin-barman-cloud/` | v0.9.0 | [cloudnative-pg/charts](https://github.com/cloudnative-pg/charts) |
 
 **Modifications:**
 
-- `charts/cloudnative-pg/`: default image references changed to the `ghcr.io/pgedge/` registry; Grafana dashboard subchart dependency removed from `Chart.yaml`; chart README installation instructions point to the pgEdge Helm repository (v0.29.1 and later); default image tag set to a pgEdge build number such as `1.30.2-1` (v0.29.2 and later); kustomize `crd/` and upstream `test/` directories left out of the packaged chart through `.helmignore` (v0.29.2 and later).
+- `charts/cloudnative-pg/`: default image references changed to the `ghcr.io/pgedge/` registry; Grafana dashboard subchart dependency removed from `Chart.yaml`; chart README installation instructions point to the pgEdge Helm repository (v0.29.1 and later); default image tag set to a pgEdge build number such as `1.30.2-1` (v0.29.2 and later); kustomize `crd/` and upstream `test/` directories left out of the packaged chart through `.helmignore` (v0.29.2 only).
 - `charts/plugin-barman-cloud/`: default image references changed to the `ghcr.io/pgedge/` registry; chart README installation instructions point to the pgEdge Helm repository (v0.8.1 and later); default image tags set to a pgEdge build number such as `v0.16.0-1` (v0.9.0 and later).
 
 ### Installing from pgEdge Helm Repository
@@ -96,8 +96,18 @@ We redistribute CloudNativePG installation manifests with modifications to use p
 | v1.30.0 | [cloudnative-pg v1.30.0](https://github.com/cloudnative-pg/cloudnative-pg/releases/tag/v1.30.0) |
 | v1.30.1 | [cloudnative-pg v1.30.1](https://github.com/cloudnative-pg/cloudnative-pg/releases/tag/v1.30.1) |
 | v1.30.2 | [cloudnative-pg v1.30.2](https://github.com/cloudnative-pg/cloudnative-pg/releases/tag/v1.30.2) |
+| v1.30.3 | [cloudnative-pg v1.30.3](https://github.com/cloudnative-pg/cloudnative-pg/releases/tag/v1.30.3) |
+| v1.31.0 | [cloudnative-pg v1.31.0](https://github.com/cloudnative-pg/cloudnative-pg/releases/tag/v1.31.0) |
 
 **Modification:** Operator image references changed to `ghcr.io/pgedge/` registry.
+
+**Installing:** use server-side apply. With a plain `kubectl apply`, the `clusters` and `poolers` CRDs exceed the 256 KiB `last-applied-configuration` annotation limit and are not created on a clean cluster.
+
+```bash
+kubectl apply --server-side -f https://raw.githubusercontent.com/pgEdge/pgedge-cnpg-dist/main/manifests/cloudnative-pg/v1.31.0/cnpg-1.31.0.yaml
+```
+
+From v1.30.3 onward, each manifest directory also has a `crd/` folder with the operator's kustomize CRD tree (`config/crd` from the upstream release), for installing the CRDs alone: `kubectl apply --server-side -k manifests/cloudnative-pg/v1.31.0/crd`.
 
 ## Quick Start
 
@@ -216,8 +226,8 @@ This repository contains components under different licenses:
 | Component | License | Location |
 |-----------|---------|----------|
 | pgEdge tests and tooling | [PostgreSQL License](LICENSE) | `tests/`, `.github/`, `Makefile` |
-| CloudNativePG charts | [Apache License 2.0](charts/cloudnative-pg/v0.29.2/LICENSE) | `charts/` |
-| CloudNativePG manifests | [Apache License 2.0](manifests/cloudnative-pg/v1.30.2/LICENSE) | `manifests/` |
+| CloudNativePG charts | [Apache License 2.0](charts/cloudnative-pg/v0.30.0/LICENSE) | `charts/` |
+| CloudNativePG manifests | [Apache License 2.0](manifests/cloudnative-pg/v1.31.0/LICENSE) | `manifests/` |
 
 See [NOTICE](NOTICE) for full attribution and trademark details.
 

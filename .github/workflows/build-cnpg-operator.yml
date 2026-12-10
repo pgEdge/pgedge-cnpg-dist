@@ -8,13 +8,13 @@ on:
         required: false
         default: "pgedge/cloudnative-pg-internal"
       ref:
-        description: "CNPG Git tag or branch (e.g. v1.30.2 or main)"
+        description: "CNPG Git tag or branch (e.g. v1.31.0 or main)"
         required: true
-        default: "v1.30.2"
+        default: "v1.31.0"
       version:
-        description: "Image tag to publish: operator version plus build number (e.g. 1.30.2-1)"
+        description: "Image tag to publish: operator version plus build number (e.g. 1.31.0-1)"
         required: true
-        default: "1.30.2-1"
+        default: "1.31.0-1"
 
 # One run at a time per destination image and tag, so two dispatches cannot both pass the
 # tag check below and then overwrite each other's push.
