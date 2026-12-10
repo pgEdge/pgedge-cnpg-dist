@@ -96,6 +96,13 @@ helm upgrade cloudnative-pg \
   ./v0.30.0
 ```
 
+If the release was installed with `crds.create=false`, Helm does not update the CRDs. Apply the CRDs of the new operator version before the upgrade, for example for operator 1.31.0:
+
+```bash
+# Run from the repository root
+kubectl apply --server-side -k manifests/cloudnative-pg/v1.31.0/crd
+```
+
 ## Why Different Versions?
 
 The chart and operator are versioned independently because:

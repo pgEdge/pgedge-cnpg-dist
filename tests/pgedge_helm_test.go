@@ -80,7 +80,7 @@ func TestPgedgeHelm(t *testing.T) {
 	// image build is needed.
 	kubeContext := provider.GetKubeContext()
 	helpers.RunPgedgeHelmIntegrationTests(t, kubeconfigPath, kubeContext, pgedgeHelmPath, postgresImage,
-		cfg.PgedgeHelm.ChartRepo, "pgedge/pgedge", chartVersion, 2*time.Hour)
+		cfg.PgedgeHelm.ChartRepo, "pgedge/pgedge", chartVersion, cnpgVersion.Version, 2*time.Hour)
 
-	t.Log("TestPgedgeHelm completed successfully - pgedge-helm integration tests passed (TestUnplannedFailover excluded)")
+	t.Log("TestPgedgeHelm completed successfully - pgedge-helm integration tests passed")
 }

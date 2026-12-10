@@ -202,13 +202,15 @@ func GetPgedgeHelmPath(t *testing.T, version string) string {
 // RunPgedgeHelmIntegrationTests runs the full pgedge-helm integration test suite against a
 // cluster that already has CNPG and cert-manager installed. The chart is installed from the
 // published Helm repository (helmRepo/chartRef@chartVersion) so no local image build is required.
-func RunPgedgeHelmIntegrationTests(t *testing.T, kubeconfigPath, kubeContext, pgedgeHelmPath, postgresImage, helmRepo, chartRef, chartVersion string, totalTimeout time.Duration) {
+// cnpgVersion is the CNPG operator version on the cluster; the kubectl cnpg plugin the suite
+// uses is installed at that version.
+func RunPgedgeHelmIntegrationTests(t *testing.T, kubeconfigPath, kubeContext, pgedgeHelmPath, postgresImage, helmRepo, chartRef, chartVersion, cnpgVersion string, totalTimeout time.Duration) {
 	t.Helper()
 
 	t.Logf("Running pgedge-helm integration tests (context: %s, chart: %s@%s)", kubeContext, chartRef, chartVersion)
-	t.Log("Excluding pgedge-helm test TestUnplannedFailover (TEMP, see pgEdge/pgedge-helm#74); it will not run or be reported")
 
 	ensureGotestsum(t)
+	pluginDir := installCNPGPlugin(t, pgedgeHelmPath, cnpgVersion)
 
 	perTestTimeout := totalTimeout - 10*time.Minute
 	if perTestTimeout <= 0 {
@@ -219,14 +221,16 @@ func RunPgedgeHelmIntegrationTests(t *testing.T, kubeconfigPath, kubeContext, pg
 		"-tags", "integration",
 		"-v",
 		fmt.Sprintf("-timeout=%s", totalTimeout.String()),
-		// TEMP: TestUnplannedFailover is broken in the current pgedge-helm release. It is
-		// replaced in https://github.com/pgEdge/pgedge-helm/pull/74 (merged, not yet
-		// released). Remove this skip once a pgedge-helm release includes that change.
-		"-skip", "^TestUnplannedFailover$",
 		"./test/integration/...",
 	)
 	cmd.Dir = pgedgeHelmPath
-	cmd.Env = append(os.Environ(),
+	env := os.Environ()
+	if pluginDir != "" {
+		// Put the plugin first on PATH, as pgedge-helm's test Makefile does, so kubectl
+		// finds this version even if another kubectl-cnpg is installed.
+		env = append(env, fmt.Sprintf("PATH=%s%c%s", pluginDir, os.PathListSeparator, os.Getenv("PATH")))
+	}
+	cmd.Env = append(env,
 		fmt.Sprintf("KUBECONFIG=%s", kubeconfigPath),
 		fmt.Sprintf("KUBECONTEXT=%s", kubeContext),
 		"NAMESPACE=default",
@@ -242,7 +246,38 @@ func RunPgedgeHelmIntegrationTests(t *testing.T, kubeconfigPath, kubeContext, pg
 	cmd.Stderr = os.Stderr
 
 	require.NoError(t, cmd.Run(), "pgedge-helm integration tests failed")
-	t.Log("pgedge-helm integration tests completed successfully (excluding TestUnplannedFailover)")
+	t.Log("pgedge-helm integration tests completed successfully")
+}
+
+// installCNPGPlugin installs the kubectl cnpg plugin at cnpgVersion into a temporary directory
+// and returns that directory. pgedge-helm tests from v1.2.0 run `kubectl cnpg` (e.g. promote
+// for a planned switchover); its test Makefile installs the plugin before running them, so this
+// uses the same install-cnpg-plugin target (upstream release, checksum-verified). Returns "" if
+// the pgedge-helm checkout is older and has no such target, since those suites don't need it.
+func installCNPGPlugin(t *testing.T, pgedgeHelmPath, cnpgVersion string) string {
+	t.Helper()
+
+	testDir := filepath.Join(pgedgeHelmPath, "test")
+	if err := exec.Command("make", "-C", testDir, "-n", "install-cnpg-plugin").Run(); err != nil {
+		t.Logf("pgedge-helm checkout has no install-cnpg-plugin target; not installing kubectl cnpg")
+		return ""
+	}
+
+	pluginDir := t.TempDir()
+	ctx := context.Background()
+	if deadline, ok := t.Deadline(); ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, deadline)
+		defer cancel()
+	}
+	cmd := exec.CommandContext(ctx, "make", "-C", testDir, "install-cnpg-plugin",
+		"CNPG_VERSION="+cnpgVersion,
+		"CNPG_PLUGIN_DIR="+pluginDir,
+	)
+	output, err := cmd.CombinedOutput()
+	require.NoError(t, err, "failed to install kubectl cnpg plugin %s: %s", cnpgVersion, string(output))
+	t.Logf("Installed kubectl cnpg plugin %s in %s", cnpgVersion, pluginDir)
+	return pluginDir
 }
 
 // ensureGotestsum installs gotestsum if it is not already on PATH.
