@@ -257,19 +257,27 @@ func RunPgedgeHelmIntegrationTests(t *testing.T, kubeconfigPath, kubeContext, pg
 func installCNPGPlugin(t *testing.T, pgedgeHelmPath, cnpgVersion string) string {
 	t.Helper()
 
-	testDir := filepath.Join(pgedgeHelmPath, "test")
-	if err := exec.Command("make", "-C", testDir, "-n", "install-cnpg-plugin").Run(); err != nil {
-		t.Logf("pgedge-helm checkout has no install-cnpg-plugin target; not installing kubectl cnpg")
-		return ""
-	}
-
-	pluginDir := t.TempDir()
 	ctx := context.Background()
 	if deadline, ok := t.Deadline(); ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithDeadline(ctx, deadline)
 		defer cancel()
 	}
+
+	// Only a missing target means an older checkout; any other probe failure (no make,
+	// no test/Makefile, a broken Makefile) must fail here rather than run the suite
+	// without the pinned plugin.
+	testDir := filepath.Join(pgedgeHelmPath, "test")
+	probe, err := exec.CommandContext(ctx, "make", "-C", testDir, "-n", "install-cnpg-plugin").CombinedOutput()
+	if err != nil {
+		if missingMakeTarget(string(probe), "install-cnpg-plugin") {
+			t.Logf("pgedge-helm checkout has no install-cnpg-plugin target; not installing kubectl cnpg")
+			return ""
+		}
+		require.NoError(t, err, "failed to check pgedge-helm for the install-cnpg-plugin target: %s", string(probe))
+	}
+
+	pluginDir := t.TempDir()
 	cmd := exec.CommandContext(ctx, "make", "-C", testDir, "install-cnpg-plugin",
 		"CNPG_VERSION="+cnpgVersion,
 		"CNPG_PLUGIN_DIR="+pluginDir,
@@ -278,6 +286,18 @@ func installCNPGPlugin(t *testing.T, pgedgeHelmPath, cnpgVersion string) string 
 	require.NoError(t, err, "failed to install kubectl cnpg plugin %s: %s", cnpgVersion, string(output))
 	t.Logf("Installed kubectl cnpg plugin %s in %s", cnpgVersion, pluginDir)
 	return pluginDir
+}
+
+// missingMakeTarget reports whether make's output says target itself has no rule (not, for
+// example, a missing include file). make quotes the name as `target' or 'target' by version.
+func missingMakeTarget(output, target string) bool {
+	for _, line := range strings.Split(output, "\n") {
+		if strings.Contains(line, "No rule to make target") &&
+			(strings.Contains(line, "`"+target+"'") || strings.Contains(line, "'"+target+"'")) {
+			return true
+		}
+	}
+	return false
 }
 
 // ensureGotestsum installs gotestsum if it is not already on PATH.
