@@ -48,7 +48,7 @@ help: ## Show this help message
 	@echo "  make test-all                - Run all tests"
 	@echo ""
 	@echo "Version-Specific Targets:"
-	@echo "  make test-cnpg-VERSION   - Test specific CNPG version (e.g., test-cnpg-1.28.0)"
+	@echo "  make test-cnpg-VERSION   - Test specific CNPG version (e.g., test-cnpg-1.31.0)"
 	@echo "  make test-pg-VERSION     - Test specific PostgreSQL version (e.g., test-pg-18)"
 	@echo "  make test-VARIANT        - Test specific variant (e.g., test-standard)"
 	@echo "  make list-versions       - List all available versions"
