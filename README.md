@@ -174,7 +174,7 @@ CLUSTER_PROVIDER=eks go test ./tests -run TestUpstream -v -timeout 4h
 ### Version-Specific Tests
 
 ```bash
-make test-cnpg-1.29.0       # Specific operator version
+make test-cnpg-1.31.0       # Specific operator version (see make list-versions)
 make test-pg-18             # Specific PostgreSQL version
 make test-all-cnpg          # All operator versions
 make test-all-postgres      # All PostgreSQL versions
@@ -201,14 +201,16 @@ Tests are configured via [`tests/config/versions.yaml`](tests/config/versions.ya
 
 ```yaml
 cnpg_versions:
-  - version: "1.29.3"
-    chart_version: "0.28.3"
-    git_tag: "v1.29.3"
-    operator_image: "ghcr.io/pgedge/cloudnative-pg:1.29.3"
+  - version: "1.31.0"
+    chart_version: "0.30.0"
+    git_tag: "v1.31.0"
+    operator_image: "ghcr.io/pgedge/cloudnative-pg:1.31.0-1"
     postgres_versions: ["18", "17", "16"]
     providers:
       kind:
-        kubernetes_versions: ["1.33", "1.34", "1.35"]
+        kubernetes_versions: ["1.35.8", "1.36.4", "1.37.0"]
+      eks:
+        kubernetes_versions: ["1.35", "1.36", "1.37"]
 
 postgres_images:
   registries:
