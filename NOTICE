@@ -55,7 +55,7 @@ Location: charts/cloudnative-pg/
                 Default image tag set to a pgEdge build number, e.g. 1.30.2-1
                 (v0.29.2 and later).
                 Kustomize crd/ and upstream test/ directories left out of the
-                packaged chart through .helmignore (v0.29.2 and later).
+                packaged chart through .helmignore (v0.29.2 only).
 
 Location: charts/plugin-barman-cloud/
   Source: https://github.com/cloudnative-pg/charts
